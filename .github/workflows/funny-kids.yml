@@ -21,28 +21,30 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install edge-tts
 
-      - name: Generate Script, Clean Audio, 8 Fast Scenes & Animated MP4
+      - name: Generate Script, Matched Audio & Keyword Images (LoremFlickr)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          mkdir -p scripts audio videos temp_imgs
+          mkdir -p scripts audio videos temp_work
           python3 - << 'EOF'
-          import os, json, urllib.request, datetime, re, time
+          import os, json, urllib.request, urllib.parse, datetime, re, time, subprocess
 
           prompt = (
-              "Write a super funny 16-second English kids cartoon story with exactly 8 quick scenes "
-              "(each scene around 2 seconds, very short dialogue per scene). "
+              "Write a super funny 16-to-20-second English kids joke/story with exactly 8 short scenes "
+              "(each scene 1 short sentence, very punchy). "
+              "For each scene, provide a single simple visual English noun 'keyword' for image search "
+              "(like 'banana', 'elephant', 'robot', 'penguin', 'cat', 'cookie', 'dog', 'lion'). "
               "Strictly return ONLY a JSON object with this exact format (no markdown, no backticks): "
               '{"title": "Funny Title", "scenes": ['
-              '{"dialogue": "Short funny line 1."}, '
-              '{"dialogue": "Short funny line 2."}, '
-              '{"dialogue": "Short funny line 3."}, '
-              '{"dialogue": "Short funny line 4."}, '
-              '{"dialogue": "Short funny line 5."}, '
-              '{"dialogue": "Short funny line 6."}, '
-              '{"dialogue": "Short funny line 7."}, '
-              '{"dialogue": "Short funny line 8."}'
+              '{"keyword": "banana", "dialogue": "Short funny line 1."}, '
+              '{"keyword": "monkey", "dialogue": "Short funny line 2."}, '
+              '{"keyword": "elephant", "dialogue": "Short funny line 3."}, '
+              '{"keyword": "robot", "dialogue": "Short funny line 4."}, '
+              '{"keyword": "penguin", "dialogue": "Short funny line 5."}, '
+              '{"keyword": "cookie", "dialogue": "Short funny line 6."}, '
+              '{"keyword": "cat", "dialogue": "Short funny line 7."}, '
+              '{"keyword": "party", "dialogue": "Short funny line 8."}'
               ']}'
           )
           raw = ""
@@ -72,78 +74,117 @@ jobs:
           data = json.loads(match.group(0))
 
           today = datetime.date.today().isoformat()
-          title = data.get("title", "Funny Kids Cartoon")
+          title = data.get("title", "Funny Kids Video")
           scenes = data.get("scenes", [])[:8]
 
           with open(f"scripts/episode-{today}.md", "w", encoding="utf-8") as f:
               f.write(f"# {title}\n\n")
               for i, s in enumerate(scenes, 1):
-                  f.write(f"## Scene {i}\n**Dialogue:** {s['dialogue']}\n\n")
+                  f.write(f"## Scene {i}\n**Keyword:** {s.get('keyword', 'cartoon')}\n**Dialogue:** {s['dialogue']}\n\n")
 
-          clean_voice = " ".join(s["dialogue"].strip() for s in scenes)
-          with open("temp_voice.txt", "w", encoding="utf-8") as f:
-              f.write(clean_voice)
+          # Generate per-scene synced audio + keyword-matched image from LoremFlickr
+          concat_list = []
+          for i, s in enumerate(scenes, 1):
+              kw_raw = re.sub(r'[^a-zA-Z0-9, ]', '', s.get("keyword", "cute,funny")).strip()
+              if not kw_raw:
+                  kw_raw = "cute,cartoon"
+              kw_url = urllib.parse.quote(kw_raw.replace(" ", ","))
+              dialogue = s["dialogue"].strip()
 
-          # Download 8 FREE HD 9:16 Images from Picsum (No API key, no 402 error)
-          success_count = 0
-          for i in range(1, len(scenes) + 1):
-              img_url = f"https://picsum.photos/576/1024?random={int(time.time()) + i * 100}"
-              try:
-                  req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-                  with urllib.request.urlopen(req, timeout=30) as resp:
-                      content = resp.read()
-                      if len(content) > 5000:
-                          with open(f"temp_imgs/scene_{i:02d}.jpg", "wb") as out:
-                              out.write(content)
-                          print(f"Downloaded scene_{i:02d}.jpg ({len(content)} bytes)")
-                          success_count += 1
-              except Exception as e:
-                  print(f"Image {i} failed:", e)
-          print(f"TOTAL IMAGES DOWNLOADED: {success_count} / {len(scenes)}")
+              img_path = f"temp_work/scene_{i:02d}.jpg"
+              aud_path = f"temp_work/scene_{i:02d}.mp3"
+              clip_path = f"temp_work/clip_{i:02d}.mp4"
+
+              # 1. Download keyword-matched 9:16 image from LoremFlickr (Free, no key)
+              img_url = f"https://loremflickr.com/720/1280/{kw_url}?lock={int(time.time()) + i}"
+              downloaded = False
+              for attempt in range(1, 4):
+                  try:
+                      req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          content = resp.read()
+                          if len(content) > 5000:
+                              with open(img_path, "wb") as out:
+                                  out.write(content)
+                              print(f"Scene {i}: downloaded image for keyword '{kw_raw}'")
+                              downloaded = True
+                              break
+                  except Exception as e:
+                      print(f"Scene {i} image attempt {attempt} failed:", e)
+                      time.sleep(2)
+
+              if not downloaded:
+                  # Fallback to Picsum only if LoremFlickr fails for a scene
+                  fb_url = f"https://picsum.photos/720/1280?random={int(time.time()) + i * 50}"
+                  urllib.request.urlretrieve(fb_url, img_path)
+
+              # 2. Generate energetic voiceover for THIS scene only (en-US-JennyNeural)
+              txt_path = f"temp_work/txt_{i:02d}.txt"
+              with open(txt_path, "w", encoding="utf-8") as tf:
+                  tf.write(dialogue)
+
+              subprocess.run([
+                  "edge-tts", "--voice", "en-US-JennyNeural",
+                  "--rate=+15%", "--pitch=+5Hz",
+                  "--file", txt_path, "--write-media", aud_path
+              ], check=True)
+
+              # 3. Get exact duration of this scene's audio
+              dur_out = subprocess.check_output([
+                  "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                  "-of", "default=noprint_wrappers=1:nokey=1", aud_path
+              ]).decode().strip()
+              dur = max(float(dur_out), 1.0)
+              frames = int(round(dur * 25))
+
+              # Alternating zoom-in / zoom-out motion
+              if i % 2 == 1:
+                  zf = "min(zoom+0.003,1.15)"
+              else:
+                  zf = "if(eq(on,1),1.15,max(zoom-0.003,1.0))"
+
+              # 4. Build synced video clip for THIS scene
+              subprocess.run([
+                  "ffmpeg", "-y",
+                  "-loop", "1", "-i", img_path,
+                  "-i", aud_path,
+                  "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='{zf}':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25",
+                  "-t", f"{dur:.2f}",
+                  "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                  "-c:a", "aac", "-b:a", "128k",
+                  "-shortest", clip_path
+              ], check=True)
+
+              concat_list.append(f"file 'clip_{i:02d}.mp4'")
+              time.sleep(1)
+
+          # Save combined list
+          with open("temp_work/concat.txt", "w", encoding="utf-8") as cf:
+              cf.write("\n".join(concat_list) + "\n")
+
+          # Join all synced clips into final video
+          out_video = f"videos/episode-{today}.mp4"
+          subprocess.run([
+              "ffmpeg", "-y", "-f", "concat", "-safe", "0",
+              "-i", "temp_work/concat.txt", "-c", "copy", out_video
+          ], check=True)
+
+          # Also save full combined audio separately
+          full_audio = f"audio/episode-{today}.mp3"
+          subprocess.run([
+              "ffmpeg", "-y", "-i", out_video, "-vn",
+              "-c:a", "libmp3lame", "-q:a", "4", full_audio
+          ], check=True)
+
+          print("SUCCESS! Saved synced video to:", out_video)
           EOF
-
-          TODAY=$(date +%F)
-          edge-tts --voice en-US-AnaNeural --file temp_voice.txt --write-media "audio/episode-${TODAY}.mp3"
-
-          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "audio/episode-${TODAY}.mp3")
-          IMG_COUNT=$(ls -1 temp_imgs/scene_*.jpg 2>/dev/null | wc -l)
-          echo "Assembling video with $IMG_COUNT scenes across ${DUR}s audio..."
-
-          if [ "$IMG_COUNT" -gt 0 ]; then
-            SCENE_DUR=$(python3 -c "print(round($DUR / $IMG_COUNT, 2))")
-            FRAMES=$(python3 -c "print(int(round($SCENE_DUR * 25)))")
-            rm -f temp_imgs/concat.txt
-
-            idx=0
-            for img in temp_imgs/scene_*.jpg; do
-              clip="${img%.jpg}.mp4"
-              if [ $((idx % 2)) -eq 0 ]; then
-                ZF="min(zoom+0.004,1.18)"
-              else
-                ZF="if(eq(on,1),1.18,max(zoom-0.004,1.0))"
-              fi
-              ffmpeg -y -loop 1 -i "$img" \
-                -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='${ZF}':d=${FRAMES}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25" \
-                -t "$SCENE_DUR" -c:v libx264 -pix_fmt yuv420p -an "$clip"
-              echo "file '$(basename "$clip")'" >> temp_imgs/concat.txt
-              idx=$((idx + 1))
-            done
-
-            ffmpeg -y -f concat -safe 0 -i temp_imgs/concat.txt -c copy temp_imgs/combined.mp4
-            ffmpeg -y -i temp_imgs/combined.mp4 -i "audio/episode-${TODAY}.mp3" \
-              -c:v copy -c:a aac -b:a 128k -shortest "videos/episode-${TODAY}.mp4"
-          else
-            echo "No images downloaded."
-            exit 1
-          fi
-
-          rm -rf temp_imgs temp_voice.txt
+          rm -rf temp_work
 
       - name: Save All Assets to Repo
         run: |
           git config user.name "Anurag AI Bot"
           git config user.email "bot@anurag-ai-city.local"
           git add scripts/ audio/ videos/
-          git commit -m "Auto: 8-Scene Fast Video MP4 (Picsum Free)" || exit 0
+          git commit -m "Auto: Synced Keyword-Matched Video MP4 (LoremFlickr + Jenny Voice)" || exit 0
           git push
           
