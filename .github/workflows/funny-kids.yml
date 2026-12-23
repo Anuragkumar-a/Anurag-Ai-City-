@@ -1,4 +1,4 @@
-name: Company 1 - Funny Kids AI Full Auto Video
+name: Company 1 - Funny Kids AI Cartoon Video
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  generate-video:
+  generate-cartoon-video:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -21,32 +21,42 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install edge-tts
 
-      - name: Generate Script, Audio MP3 & Video MP4
+      - name: Generate Script, Clean Audio, 8 Fast Cartoon Scenes & Animated MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          mkdir -p scripts audio videos
+          mkdir -p scripts audio videos temp_imgs
           python3 - << 'EOF'
-          import os, json, urllib.request, datetime, re, textwrap
+          import os, json, urllib.request, urllib.parse, datetime, re, time
 
           prompt = (
-              "Write a short, super funny 30-second English kids cartoon video script "
-              "(talking animals or silly robot). Keep dialogues simple and clear. "
-              "Format: Title, Scene-by-scene visuals, and funny dialogues."
+              "Write a super funny 16-second English kids cartoon story with exactly 8 quick scenes "
+              "(each scene around 2 seconds, very short dialogue per scene). "
+              "Strictly return ONLY a JSON object with this exact format (no markdown, no backticks): "
+              '{"title": "Funny Title", "scenes": ['
+              '{"image_prompt": "3D Pixar style cute cartoon rabbit in a sunny meadow", "dialogue": "Short line 1."}, '
+              '{"image_prompt": "3D Pixar style silly robot waving hands", "dialogue": "Short line 2."}, '
+              '{"image_prompt": "3D Pixar style rabbit jumping high", "dialogue": "Short line 3."}, '
+              '{"image_prompt": "3D Pixar style robot tripping over a banana", "dialogue": "Short line 4."}, '
+              '{"image_prompt": "3D Pixar style rabbit laughing loudly", "dialogue": "Short line 5."}, '
+              '{"image_prompt": "3D Pixar style robot making a funny face", "dialogue": "Short line 6."}, '
+              '{"image_prompt": "3D Pixar style rabbit and robot dancing", "dialogue": "Short line 7."}, '
+              '{"image_prompt": "3D Pixar style rabbit and robot high five with confetti", "dialogue": "Short line 8."}'
+              ']}'
           )
-          text = ""
+          raw = ""
 
           try:
               g_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={os.environ['GEMINI_API_KEY']}"
               g_data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
               req = urllib.request.Request(g_url, data=g_data, headers={"Content-Type": "application/json"})
               with urllib.request.urlopen(req, timeout=30) as r:
-                  text = json.loads(r.read().decode())["candidates"][0]["content"]["parts"][0]["text"]
+                  raw = json.loads(r.read().decode())["candidates"][0]["content"]["parts"][0]["text"]
           except Exception as e:
               print("Gemini failed, trying OpenRouter:", e)
 
-          if not text:
+          if not raw:
               o_url = "https://openrouter.ai/api/v1/chat/completions"
               o_data = json.dumps({"model": "openrouter/free", "messages": [{"role": "user", "content": prompt}]}).encode()
               req = urllib.request.Request(o_url, data=o_data, headers={
@@ -54,41 +64,87 @@ jobs:
                   "Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"
               })
               with urllib.request.urlopen(req, timeout=30) as r:
-                  text = json.loads(r.read().decode())["choices"][0]["message"]["content"]
+                  raw = json.loads(r.read().decode())["choices"][0]["message"]["content"]
+
+          match = re.search(r'\{.*\}', raw, re.DOTALL)
+          if not match:
+              raise ValueError("No JSON found in AI response")
+          data = json.loads(match.group(0))
 
           today = datetime.date.today().isoformat()
+          title = data.get("title", "Funny Kids Cartoon")
+          scenes = data.get("scenes", [])[:8]
+
           with open(f"scripts/episode-{today}.md", "w", encoding="utf-8") as f:
-              f.write(text)
+              f.write(f"# {title}\n\n")
+              for i, s in enumerate(scenes, 1):
+                  f.write(f"## Scene {i}\n**Visual:** {s['image_prompt']}\n**Dialogue:** {s['dialogue']}\n\n")
 
-          quotes = re.findall(r'"([^"]+)"', text)
-          voice_text = " ".join(quotes) if quotes else text[:500]
+          # Clean voiceover text (NO markdown symbols!)
+          clean_voice = " ".join(s["dialogue"].strip() for s in scenes)
           with open("temp_voice.txt", "w", encoding="utf-8") as f:
-              f.write(voice_text)
+              f.write(clean_voice)
 
-          # Prepare clean wrapped text for video screen
-          screen_text = "\n".join(textwrap.wrap(voice_text[:280], width=28))
-          with open("temp_screen.txt", "w", encoding="utf-8") as f:
-              f.write(screen_text)
+          # Download 8 FREE 9:16 3D Cartoon Images from Pollinations.ai
+          for i, s in enumerate(scenes, 1):
+              img_prompt = s["image_prompt"] + ", vibrant 3D Pixar animated kids movie style, vertical 9:16, high quality"
+              encoded = urllib.parse.quote(img_prompt)
+              img_url = f"https://image.pollinations.ai/prompt/{encoded}?width=720&height=1280&nologo=true&seed={int(time.time())+i}"
+              try:
+                  req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=45) as resp:
+                      with open(f"temp_imgs/scene_{i:02d}.jpg", "wb") as out:
+                          out.write(resp.read())
+                  print(f"Downloaded scene_{i:02d}.jpg")
+              except Exception as e:
+                  print(f"Image {i} download failed:", e)
           EOF
 
           TODAY=$(date +%F)
           edge-tts --voice en-US-AnaNeural --file temp_voice.txt --write-media "audio/episode-${TODAY}.mp3"
 
-          # Create vertical 9:16 MP4 video (1080x1920) with kids voiceover & on-screen text
-          ffmpeg -y \
-            -f lavfi -i "color=c=#1e3a8a:s=1080x1920:r=25" \
-            -i "audio/episode-${TODAY}.mp3" \
-            -vf "drawbox=x=60:y=260:w=960:h=1400:color=black@0.35:t=fill,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='FUNNY KIDS AI':fontcolor=#fbbf24:fontsize=72:x=(w-text_w)/2:y=340,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:textfile=temp_screen.txt:fontcolor=white:fontsize=52:line_spacing=24:x=(w-text_w)/2:y=620" \
-            -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest \
-            "videos/episode-${TODAY}.mp4"
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "audio/episode-${TODAY}.mp3")
+          IMG_COUNT=$(ls -1 temp_imgs/scene_*.jpg 2>/dev/null | wc -l)
 
-          rm -f temp_voice.txt temp_screen.txt
+          if [ "$IMG_COUNT" -gt 0 ]; then
+            SCENE_DUR=$(python3 -c "print(round($DUR / $IMG_COUNT, 2))")
+            FRAMES=$(python3 -c "print(int(round($SCENE_DUR * 25)))")
+            rm -f temp_imgs/concat.txt
+
+            idx=0
+            for img in temp_imgs/scene_*.jpg; do
+              clip="${img%.jpg}.mp4"
+              if [ $((idx % 2)) -eq 0 ]; then
+                # Zoom in smoothly
+                ZF="min(zoom+0.004,1.18)"
+              else
+                # Zoom out smoothly
+                ZF="if(eq(on,1),1.18,max(zoom-0.004,1.0))"
+              fi
+              ffmpeg -y -loop 1 -i "$img" \
+                -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='${ZF}':d=${FRAMES}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25" \
+                -t "$SCENE_DUR" -c:v libx264 -pix_fmt yuv420p -an "$clip"
+              echo "file '$(basename "$clip")'" >> temp_imgs/concat.txt
+              idx=$((idx + 1))
+            done
+
+            ffmpeg -y -f concat -safe 0 -i temp_imgs/concat.txt -c copy temp_imgs/combined.mp4
+            ffmpeg -y -i temp_imgs/combined.mp4 -i "audio/episode-${TODAY}.mp3" \
+              -c:v copy -c:a aac -b:a 128k -shortest "videos/episode-${TODAY}.mp4"
+          else
+            echo "No images downloaded, creating fallback video."
+            ffmpeg -y -f lavfi -i "color=c=#1e3a8a:s=1080x1920:r=25" \
+              -i "audio/episode-${TODAY}.mp3" \
+              -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest "videos/episode-${TODAY}.mp4"
+          fi
+
+          rm -rf temp_imgs temp_voice.txt
 
       - name: Save All Assets to Repo
         run: |
           git config user.name "Anurag AI Bot"
           git config user.email "bot@anurag-ai-city.local"
           git add scripts/ audio/ videos/
-          git commit -m "Auto: Script + Audio MP3 + Video MP4" || exit 0
+          git commit -m "Auto: 8-Scene Fast 3D Cartoon Video MP4" || exit 0
           git push
           
