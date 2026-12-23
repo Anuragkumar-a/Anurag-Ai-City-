@@ -1,31 +1,34 @@
-name: Company 1 - Funny Kids AI Script & Audio
+name: Company 1 - Funny Kids AI Full Auto Video
 
 on:
   schedule:
-    - cron: '0 4 * * *'
+    - cron: '0 4 * * *' # Roz subah ~9:30 AM IST
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  generate-assets:
+  generate-video:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Install Free TTS (edge-tts)
-        run: pip install edge-tts
+      - name: Install Free Tools (edge-tts & ffmpeg)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install edge-tts
 
-      - name: Generate Script & Voiceover MP3
+      - name: Generate Script, Audio MP3 & Video MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          mkdir -p scripts audio
+          mkdir -p scripts audio videos
           python3 - << 'EOF'
-          import os, json, urllib.request, datetime, re
+          import os, json, urllib.request, datetime, re, textwrap
 
           prompt = (
               "Write a short, super funny 30-second English kids cartoon video script "
@@ -57,23 +60,35 @@ jobs:
           with open(f"scripts/episode-{today}.md", "w", encoding="utf-8") as f:
               f.write(text)
 
-          # Clean dialogues for voiceover
           quotes = re.findall(r'"([^"]+)"', text)
           voice_text = " ".join(quotes) if quotes else text[:500]
           with open("temp_voice.txt", "w", encoding="utf-8") as f:
               f.write(voice_text)
-          print("Script & voice text ready for", today)
+
+          # Prepare clean wrapped text for video screen
+          screen_text = "\n".join(textwrap.wrap(voice_text[:280], width=28))
+          with open("temp_screen.txt", "w", encoding="utf-8") as f:
+              f.write(screen_text)
           EOF
 
           TODAY=$(date +%F)
           edge-tts --voice en-US-AnaNeural --file temp_voice.txt --write-media "audio/episode-${TODAY}.mp3"
-          rm -f temp_voice.txt
 
-      - name: Save Script & Audio to Repo
+          # Create vertical 9:16 MP4 video (1080x1920) with kids voiceover & on-screen text
+          ffmpeg -y \
+            -f lavfi -i "color=c=#1e3a8a:s=1080x1920:r=25" \
+            -i "audio/episode-${TODAY}.mp3" \
+            -vf "drawbox=x=60:y=260:w=960:h=1400:color=black@0.35:t=fill,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='FUNNY KIDS AI':fontcolor=#fbbf24:fontsize=72:x=(w-text_w)/2:y=340,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:textfile=temp_screen.txt:fontcolor=white:fontsize=52:line_spacing=24:x=(w-text_w)/2:y=620" \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest \
+            "videos/episode-${TODAY}.mp4"
+
+          rm -f temp_voice.txt temp_screen.txt
+
+      - name: Save All Assets to Repo
         run: |
           git config user.name "Anurag AI Bot"
           git config user.email "bot@anurag-ai-city.local"
-          git add scripts/ audio/
-          git commit -m "Auto: Script + Voiceover MP3" || exit 0
+          git add scripts/ audio/ videos/
+          git commit -m "Auto: Script + Audio MP3 + Video MP4" || exit 0
           git push
           
