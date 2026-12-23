@@ -80,24 +80,35 @@ jobs:
               for i, s in enumerate(scenes, 1):
                   f.write(f"## Scene {i}\n**Visual:** {s['image_prompt']}\n**Dialogue:** {s['dialogue']}\n\n")
 
-          # Clean voiceover text (NO markdown symbols!)
           clean_voice = " ".join(s["dialogue"].strip() for s in scenes)
           with open("temp_voice.txt", "w", encoding="utf-8") as f:
               f.write(clean_voice)
 
-          # Download 8 FREE 9:16 3D Cartoon Images from Pollinations.ai
+          # Download 8 DISTINCT 3D Cartoon Images with retry & delay (avoids rate-limiting)
+          success_count = 0
           for i, s in enumerate(scenes, 1):
               img_prompt = s["image_prompt"] + ", vibrant 3D Pixar animated kids movie style, vertical 9:16, high quality"
               encoded = urllib.parse.quote(img_prompt)
-              img_url = f"https://image.pollinations.ai/prompt/{encoded}?width=720&height=1280&nologo=true&seed={int(time.time())+i}"
-              try:
-                  req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-                  with urllib.request.urlopen(req, timeout=45) as resp:
-                      with open(f"temp_imgs/scene_{i:02d}.jpg", "wb") as out:
-                          out.write(resp.read())
-                  print(f"Downloaded scene_{i:02d}.jpg")
-              except Exception as e:
-                  print(f"Image {i} download failed:", e)
+              img_url = f"https://image.pollinations.ai/prompt/{encoded}?width=576&height=1024&nologo=true&seed={int(time.time()) + i * 77}"
+              downloaded = False
+              for attempt in range(1, 4):
+                  try:
+                      req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+                      with urllib.request.urlopen(req, timeout=60) as resp:
+                          content = resp.read()
+                          if len(content) > 5000:
+                              with open(f"temp_imgs/scene_{i:02d}.jpg", "wb") as out:
+                                  out.write(content)
+                              print(f"Downloaded scene_{i:02d}.jpg ({len(content)} bytes)")
+                              success_count += 1
+                              downloaded = True
+                              break
+                  except Exception as e:
+                      print(f"Image {i} attempt {attempt} failed:", e)
+                      time.sleep(3)
+              if downloaded:
+                  time.sleep(3)
+          print(f"TOTAL IMAGES DOWNLOADED: {success_count} / {len(scenes)}")
           EOF
 
           TODAY=$(date +%F)
@@ -105,6 +116,7 @@ jobs:
 
           DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "audio/episode-${TODAY}.mp3")
           IMG_COUNT=$(ls -1 temp_imgs/scene_*.jpg 2>/dev/null | wc -l)
+          echo "Assembling video with $IMG_COUNT scenes across ${DUR}s audio..."
 
           if [ "$IMG_COUNT" -gt 0 ]; then
             SCENE_DUR=$(python3 -c "print(round($DUR / $IMG_COUNT, 2))")
@@ -115,10 +127,8 @@ jobs:
             for img in temp_imgs/scene_*.jpg; do
               clip="${img%.jpg}.mp4"
               if [ $((idx % 2)) -eq 0 ]; then
-                # Zoom in smoothly
                 ZF="min(zoom+0.004,1.18)"
               else
-                # Zoom out smoothly
                 ZF="if(eq(on,1),1.18,max(zoom-0.004,1.0))"
               fi
               ffmpeg -y -loop 1 -i "$img" \
@@ -132,10 +142,8 @@ jobs:
             ffmpeg -y -i temp_imgs/combined.mp4 -i "audio/episode-${TODAY}.mp3" \
               -c:v copy -c:a aac -b:a 128k -shortest "videos/episode-${TODAY}.mp4"
           else
-            echo "No images downloaded, creating fallback video."
-            ffmpeg -y -f lavfi -i "color=c=#1e3a8a:s=1080x1920:r=25" \
-              -i "audio/episode-${TODAY}.mp3" \
-              -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest "videos/episode-${TODAY}.mp4"
+            echo "No images downloaded."
+            exit 1
           fi
 
           rm -rf temp_imgs temp_voice.txt
@@ -145,6 +153,6 @@ jobs:
           git config user.name "Anurag AI Bot"
           git config user.email "bot@anurag-ai-city.local"
           git add scripts/ audio/ videos/
-          git commit -m "Auto: 8-Scene Fast 3D Cartoon Video MP4" || exit 0
+          git commit -m "Auto: 8-Scene Fast 3D Cartoon Video MP4 (Fixed)" || exit 0
           git push
           
