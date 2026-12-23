@@ -1,0 +1,76 @@
+name: Company 1 - Funny Kids AI Script
+
+on:
+  schedule:
+    - cron: '0 4 * * *' # Roz subah ~9:30 AM IST par chalega
+  workflow_dispatch:    # Jab chaho manual run karne ke liye
+
+permissions:
+  contents: write
+
+jobs:
+  generate-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Generate Funny Kids Episode Script
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          mkdir -p scripts
+          python3 - << 'EOF'
+          import os, json, urllib.request, datetime
+
+          prompt = (
+              "Write a short, super funny 30-second English kids cartoon video script "
+              "(talking animals or silly robot). Format: Title, Scene-by-scene visuals, "
+              "and funny dialogues."
+          )
+          text = ""
+
+          # Try Gemini first
+          try:
+              g_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={os.environ['GEMINI_API_KEY']}"
+              g_data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+              req = urllib.request.Request(g_url, data=g_data, headers={"Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  res = json.loads(r.read().decode())
+                  text = res["candidates"][0]["content"]["parts"][0]["text"]
+          except Exception as e:
+              print("Gemini failed, trying OpenRouter:", e)
+
+          # Fallback to OpenRouter
+          if not text:
+              o_url = "https://openrouter.ai/api/v1/chat/completions"
+              o_data = json.dumps({
+                  "model": "openrouter/free",
+                  "messages": [{"role": "user", "content": prompt}]
+              }).encode()
+              req = urllib.request.Request(
+                  o_url, data=o_data,
+                  headers={
+                      "Content-Type": "application/json",
+                      "Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"
+                  }
+              )
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  res = json.loads(r.read().decode())
+                  text = res["choices"][0]["message"]["content"]
+
+          today = datetime.date.today().isoformat()
+          with open(f"scripts/episode-{today}.md", "w", encoding="utf-8") as f:
+              f.write(text)
+          print("Saved script for", today)
+          EOF
+
+      - name: Save Script to Repo
+        run: |
+          git config user.name "Anurag AI Bot"
+          git config user.email "bot@anurag-ai-city.local"
+          git add scripts/
+          git commit -m "Auto: New Funny Kids AI Script" || exit 0
+          git push
+          
