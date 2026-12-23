@@ -226,60 +226,43 @@
   </div>
     <script>
     const DEFAULT_PASS = "AnuragKumarJatav";
-    let scene, camera, renderer, controls, buildingMeshes = [], ambLight, dirLight, isDay = false;
-    let currentOfficeIdx = 0;
-
+    let scene, camera, renderer, controls, buildingMeshes = [], cityDecor = [], ambLight, dirLight, isDay = false, currentOfficeIdx = 0;
     const getPass = () => localStorage.getItem("anurag_city_pass") || DEFAULT_PASS;
+
     const defaultCompanies = [
-      {
-        id: 1, name: "Funny Kids AI Video", type: "Funny English AI Videos for Kids", manager: "Director Bot",
-        color: 0x38bdf8, revenue: 18000, expense: 3200, status: "Running", targetDone: 2, targetTotal: 3,
-        brain: "Episode Ideas: Talking Cat School, Dancing Dino, Silly Robot Picnic. Cloud Render -> Google Drive.",
-        employees: [
-          { name: "Director AI", role: "Manager", task: "Planning funny English episode", status: "online", prop: "🎬💻", progress: 85 },
-          { name: "ScriptWriter AI", role: "Writer", task: "Writing kids comedy dialogue", status: "waiting", prop: "📝☕", progress: 100 },
-          { name: "VisualGen AI", role: "Animator", task: "Generating cartoon scenes (Cloud)", status: "online", prop: "🎨🖥️", progress: 60 },
-          { name: "VoiceSFX AI", role: "Audio", task: "Funny voices & cartoon SFX", status: "online", prop: "🎙️🎧", progress: 45 },
-          { name: "DriveSync AI", role: "Uploader", task: "Push final MP4 to Google Drive", status: "waiting", prop: "☁️📤", progress: 20 }
-        ]
-      },
-      { id: 2, name: "Horror Facts Hub", type: "Dark Folklore & Facts", manager: "Shadow AI", color: 0xef4444, revenue: 8500, expense: 2000, status: "Running", targetDone: 1, targetTotal: 2, brain: "Midnight mystery topics ready.", employees: [{ name: "Research AI", role: "Research", task: "Trending mystery facts", status: "online", prop: "🔍💻", progress: 70 }, { name: "HorrorScript AI", role: "Writer", task: "Drafting episode 14", status: "waiting", prop: "👻📝", progress: 90 }] },
-      { id: 3, name: "Gaming Arena AI", type: "Free Fire / BGMI / MC", manager: "GamerBot", color: 0x22c55e, revenue: 6000, expense: 1800, status: "Running", targetDone: 2, targetTotal: 2, brain: "Clutch clips + thumbnails.", employees: [{ name: "ClipEditor AI", role: "Editor", task: "Cutting highlights", status: "online", prop: "🎮✂️", progress: 100 }] },
-      { id: 4, name: "Anime Reels Lab", type: "Anime 3D Edits", manager: "Otaku AI", color: 0xa855f7, revenue: 4200, expense: 1500, status: "Running", targetDone: 1, targetTotal: 2, brain: "Action transitions.", employees: [{ name: "SceneAI", role: "Visuals", task: "Rendering frames", status: "online", prop: "⚡🖥️", progress: 50 }] },
-      { id: 5, name: "Reselling Mart", type: "E-Commerce & Deals", manager: "SalesBot", color: 0xf59e0b, revenue: 5000, expense: 2200, status: "Running", targetDone: 3, targetTotal: 5, brain: "Daily catalog listings.", employees: [{ name: "Catalog AI", role: "Sales", task: "Posting hot deals", status: "online", prop: "🛍️📱", progress: 60 }] },
-      { id: 6, name: "Music & Beat AI", type: "BGM & DJ Remix", manager: "BeatMaster", color: 0xec4899, revenue: 1200, expense: 2100, status: "Running", targetDone: 0, targetTotal: 2, brain: "Looping cartoon SFX.", employees: [{ name: "Synth AI", role: "Audio", task: "Error: API limit hit", status: "error", prop: "🎵⚠️", progress: 15 }] },
-      { id: 7, name: "Tech Tools Lab", type: "AI Apps & Bots", manager: "DevBot", color: 0x06b6d4, revenue: 0, expense: 500, status: "Setup", targetDone: 0, targetTotal: 1, brain: "Fallback API rotation.", employees: [{ name: "Coder AI", role: "Dev", task: "Cloud script draft", status: "waiting", prop: "💻☕", progress: 40 }] },
-      { id: 8, name: "Hindi Kahaniyan", type: "Audio Horror Stories", manager: "Katha AI", color: 0xf97316, revenue: 3500, expense: 1200, status: "Running", targetDone: 1, targetTotal: 1, brain: "Series outline saved.", employees: [{ name: "Narrator AI", role: "Voice", task: "Audio mastered", status: "online", prop: "🎙️📖", progress: 100 }] },
-      { id: 9, name: "Logo & Design Co.", type: "Thumbnails & Banners", manager: "PixelBot", color: 0x6366f1, revenue: 4000, expense: 900, status: "Running", targetDone: 2, targetTotal: 2, brain: "Bold colors + CTR.", employees: [{ name: "Banner AI", role: "Design", task: "2 banners ready", status: "online", prop: "🖌️💻", progress: 100 }] },
-      { id: 10, name: "EduFacts Studio", type: "GK & Science Shorts", manager: "Guru AI", color: 0x10b981, revenue: 1200, expense: 600, status: "Setup", targetDone: 0, targetTotal: 2, brain: "Verified facts queue.", employees: [{ name: "FactCheck AI", role: "QA", task: "Checking sources", status: "online", prop: "📚💻", progress: 55 }] },
-      { id: 11, name: "Motivation Hub", type: "Daily Parables", manager: "Coach AI", color: 0xeab308, revenue: 2100, expense: 700, status: "Running", targetDone: 1, targetTotal: 1, brain: "Short moral reels.", employees: [{ name: "Quote AI", role: "Writer", task: "5 scripts ready", status: "online", prop: "💡📝", progress: 100 }] },
-      { id: 12, name: "CyberSec Lab", type: "Security Research", manager: "Guard AI", color: 0x14b8a6, revenue: 0, expense: 400, status: "Planned", targetDone: 0, targetTotal: 1, brain: "Ethical checklists.", employees: [{ name: "Scan AI", role: "Analyst", task: "Idle", status: "paused", prop: "🛡️💻", progress: 0 }] },
-      { id: 13, name: "Comedy Shorts Co.", type: "Funny Reels", manager: "MemeBot", color: 0xf43f5e, revenue: 3000, expense: 1100, status: "Running", targetDone: 1, targetTotal: 2, brain: "Fast punchlines.", employees: [{ name: "Punchline AI", role: "Writer", task: "Dialogue polish", status: "online", prop: "😂📱", progress: 75 }] },
-      { id: 14, name: "3D Assets Store", type: "Models & Rigs", manager: "RigMaster", color: 0x8b5cf6, revenue: 1800, expense: 600, status: "Setup", targetDone: 0, targetTotal: 1, brain: "Mobile FBX/GLB.", employees: [{ name: "Mesh AI", role: "3D", task: "Avatar cleanup", status: "waiting", prop: "🧊🖥️", progress: 35 }] },
-      { id: 15, name: "News Digest AI", type: "Daily Trending", manager: "Anchor AI", color: 0x0ea5e9, revenue: 900, expense: 500, status: "Setup", targetDone: 1, targetTotal: 2, brain: "Morning briefs.", employees: [{ name: "Brief AI", role: "Reporter", task: "Top 5 headlines", status: "online", prop: "📰💻", progress: 50 }] },
-      { id: 16, name: "Voice Studio AI", type: "Dubbing & Cloning", manager: "Vocal AI", color: 0xd946ef, revenue: 1500, expense: 800, status: "Setup", targetDone: 0, targetTotal: 2, brain: "Hindi-English dubs.", employees: [{ name: "Dub AI", role: "Audio", task: "Voice test", status: "online", prop: "🎧🎤", progress: 40 }] },
-      { id: 17, name: "Mythology 2D Lab", type: "Ancient Stories", manager: "Purana AI", color: 0xf59e0b, revenue: 2700, expense: 900, status: "Running", targetDone: 1, targetTotal: 1, brain: "Episode outlines.", employees: [{ name: "Story AI", role: "Writer", task: "Script complete", status: "online", prop: "📜✨", progress: 100 }] },
-      { id: 18, name: "GameDev Studio", type: "Mobile Game Ideas", manager: "UnrealBot", color: 0x84cc16, revenue: 0, expense: 700, status: "Planned", targetDone: 0, targetTotal: 1, brain: "Map blueprints.", employees: [{ name: "Map AI", role: "Level", task: "Planning", status: "paused", prop: "🗺️💻", progress: 10 }] },
-      { id: 19, name: "SEO & Growth Co.", type: "Channel Analytics", manager: "RankBot", color: 0x3b82f6, revenue: 2400, expense: 600, status: "Running", targetDone: 1, targetTotal: 1, brain: "Keyword bank.", employees: [{ name: "Tag AI", role: "SEO", task: "Tags updated", status: "online", prop: "📈💻", progress: 100 }] },
-      { id: 20, name: "Future R&D Corp", type: "Next-Gen AI Agents", manager: "Vision AI", color: 0x64748b, revenue: 0, expense: 1000, status: "Planned", targetDone: 0, targetTotal: 1, brain: "Cloud automation.", employees: [{ name: "AgentX", role: "R&D", task: "Testing pipelines", status: "online", prop: "🧠🔬", progress: 30 }] }
+      { id:1, name:"Funny Kids AI Video", type:"Funny English AI Videos for Kids", manager:"Director Bot", color:0x38bdf8, revenue:18000, expense:3200, status:"Running", targetDone:2, targetTotal:3, brain:"Episode Ideas: Talking Cat School, Dancing Dino, Silly Robot Picnic. Cloud Render -> Google Drive.", employees:[
+        { name:"Director AI", role:"Manager", task:"Planning funny English episode", status:"online", prop:"🎬💻", progress:85 },
+        { name:"ScriptWriter AI", role:"Writer", task:"Writing kids comedy dialogue", status:"waiting", prop:"📝☕", progress:100 },
+        { name:"VisualGen AI", role:"Animator", task:"Generating cartoon scenes (Cloud)", status:"online", prop:"🎨🖥️", progress:60 },
+        { name:"VoiceSFX AI", role:"Audio", task:"Funny voices & cartoon SFX", status:"online", prop:"🎙️🎧", progress:45 },
+        { name:"DriveSync AI", role:"Uploader", task:"Push final MP4 to Google Drive", status:"waiting", prop:"☁️📤", progress:20 }
+      ]},
+      { id:2, name:"Horror Facts Hub", type:"Dark Folklore & Facts", manager:"Shadow AI", color:0xef4444, revenue:8500, expense:2000, status:"Running", targetDone:1, targetTotal:2, brain:"Midnight mystery topics ready.", employees:[{ name:"Research AI", role:"Research", task:"Trending mystery facts", status:"online", prop:"🔍💻", progress:70 }, { name:"HorrorScript AI", role:"Writer", task:"Drafting episode 14", status:"waiting", prop:"👻📝", progress:90 }] },
+      { id:3, name:"Gaming Arena AI", type:"Free Fire / BGMI / MC", manager:"GamerBot", color:0x22c55e, revenue:6000, expense:1800, status:"Running", targetDone:2, targetTotal:2, brain:"Clutch clips + thumbnails.", employees:[{ name:"ClipEditor AI", role:"Editor", task:"Cutting highlights", status:"online", prop:"🎮✂️", progress:100 }] },
+      { id:4, name:"Anime Reels Lab", type:"Anime 3D Edits", manager:"Otaku AI", color:0xa855f7, revenue:4200, expense:1500, status:"Running", targetDone:1, targetTotal:2, brain:"Action transitions.", employees:[{ name:"SceneAI", role:"Visuals", task:"Rendering frames", status:"online", prop:"⚡🖥️", progress:50 }] },
+      { id:5, name:"Reselling Mart", type:"E-Commerce & Deals", manager:"SalesBot", color:0xf59e0b, revenue:5000, expense:2200, status:"Running", targetDone:3, targetTotal:5, brain:"Daily catalog listings.", employees:[{ name:"Catalog AI", role:"Sales", task:"Posting hot deals", status:"online", prop:"🛍️📱", progress:60 }] },
+      { id:6, name:"Music & Beat AI", type:"BGM & DJ Remix", manager:"BeatMaster", color:0xec4899, revenue:1200, expense:2100, status:"Running", targetDone:0, targetTotal:2, brain:"Looping cartoon SFX.", employees:[{ name:"Synth AI", role:"Audio", task:"Error: API limit hit", status:"error", prop:"🎵⚠️", progress:15 }] },
+      { id:7, name:"Tech Tools Lab", type:"AI Apps & Bots", manager:"DevBot", color:0x06b6d4, revenue:0, expense:500, status:"Setup", targetDone:0, targetTotal:1, brain:"Fallback API rotation.", employees:[{ name:"Coder AI", role:"Dev", task:"Cloud script draft", status:"waiting", prop:"💻☕", progress:40 }] },
+      { id:8, name:"Hindi Kahaniyan", type:"Audio Horror Stories", manager:"Katha AI", color:0xf97316, revenue:3500, expense:1200, status:"Running", targetDone:1, targetTotal:1, brain:"Series outline saved.", employees:[{ name:"Narrator AI", role:"Voice", task:"Audio mastered", status:"online", prop:"🎙️📖", progress:100 }] },
+      { id:9, name:"Logo & Design Co.", type:"Thumbnails & Banners", manager:"PixelBot", color:0x6366f1, revenue:4000, expense:900, status:"Running", targetDone:2, targetTotal:2, brain:"Bold colors + CTR.", employees:[{ name:"Banner AI", role:"Design", task:"2 banners ready", status:"online", prop:"🖌️💻", progress:100 }] },
+      { id:10, name:"EduFacts Studio", type:"GK & Science Shorts", manager:"Guru AI", color:0x10b981, revenue:1200, expense:600, status:"Setup", targetDone:0, targetTotal:2, brain:"Verified facts queue.", employees:[{ name:"FactCheck AI", role:"QA", task:"Checking sources", status:"online", prop:"📚💻", progress:55 }] },
+      { id:11, name:"Motivation Hub", type:"Daily Parables", manager:"Coach AI", color:0xeab308, revenue:2100, expense:700, status:"Running", targetDone:1, targetTotal:1, brain:"Short moral reels.", employees:[{ name:"Quote AI", role:"Writer", task:"5 scripts ready", status:"online", prop:"💡📝", progress:100 }] },
+      { id:12, name:"CyberSec Lab", type:"Security Research", manager:"Guard AI", color:0x14b8a6, revenue:0, expense:400, status:"Planned", targetDone:0, targetTotal:1, brain:"Ethical checklists.", employees:[{ name:"Scan AI", role:"Analyst", task:"Idle", status:"paused", prop:"🛡️💻", progress:0 }] },
+      { id:13, name:"Comedy Shorts Co.", type:"Funny Reels", manager:"MemeBot", color:0xf43f5e, revenue:3000, expense:1100, status:"Running", targetDone:1, targetTotal:2, brain:"Fast punchlines.", employees:[{ name:"Punchline AI", role:"Writer", task:"Dialogue polish", status:"online", prop:"😂📱", progress:75 }] },
+      { id:14, name:"3D Assets Store", type:"Models & Rigs", manager:"RigMaster", color:0x8b5cf6, revenue:1800, expense:600, status:"Setup", targetDone:0, targetTotal:1, brain:"Mobile FBX/GLB.", employees:[{ name:"Mesh AI", role:"3D", task:"Avatar cleanup", status:"waiting", prop:"🧊🖥️", progress:35 }] },
+      { id:15, name:"News Digest AI", type:"Daily Trending", manager:"Anchor AI", color:0x0ea5e9, revenue:900, expense:500, status:"Setup", targetDone:1, targetTotal:2, brain:"Morning briefs.", employees:[{ name:"Brief AI", role:"Reporter", task:"Top 5 headlines", status:"online", prop:"📰💻", progress:50 }] },
+      { id:16, name:"Voice Studio AI", type:"Dubbing & Cloning", manager:"Vocal AI", color:0xd946ef, revenue:1500, expense:800, status:"Setup", targetDone:0, targetTotal:2, brain:"Hindi-English dubs.", employees:[{ name:"Dub AI", role:"Audio", task:"Voice test", status:"online", prop:"🎧🎤", progress:40 }] },
+      { id:17, name:"Mythology 2D Lab", type:"Ancient Stories", manager:"Purana AI", color:0xf59e0b, revenue:2700, expense:900, status:"Running", targetDone:1, targetTotal:1, brain:"Episode outlines.", employees:[{ name:"Story AI", role:"Writer", task:"Script complete", status:"online", prop:"📜✨", progress:100 }] },
+      { id:18, name:"GameDev Studio", type:"Mobile Game Ideas", manager:"UnrealBot", color:0x84cc16, revenue:0, expense:700, status:"Planned", targetDone:0, targetTotal:1, brain:"Map blueprints.", employees:[{ name:"Map AI", role:"Level", task:"Planning", status:"paused", prop:"🗺️💻", progress:10 }] },
+      { id:19, name:"SEO & Growth Co.", type:"Channel Analytics", manager:"RankBot", color:0x3b82f6, revenue:2400, expense:600, status:"Running", targetDone:1, targetTotal:1, brain:"Keyword bank.", employees:[{ name:"Tag AI", role:"SEO", task:"Tags updated", status:"online", prop:"📈💻", progress:100 }] },
+      { id:20, name:"Future R&D Corp", type:"Next-Gen AI Agents", manager:"Vision AI", color:0x64748b, revenue:0, expense:1000, status:"Planned", targetDone:0, targetTotal:1, brain:"Cloud automation.", employees:[{ name:"AgentX", role:"R&D", task:"Testing pipelines", status:"online", prop:"🧠🔬", progress:30 }] }
     ];
 
     let companies = JSON.parse(localStorage.getItem("anurag_city_v2")) || defaultCompanies;
-    let feed = JSON.parse(localStorage.getItem("anurag_city_feed")) || [
-      "<b>Director AI</b> (#1) started funny English kids episode.",
-      "<b>ScriptWriter AI</b> (#1) waiting for approval.",
-      "<b>Synth AI</b> (#6) hit free API limit."
-    ];
-
+    let feed = JSON.parse(localStorage.getItem("anurag_city_feed")) || ["<b>Director AI</b> (#1) started funny English kids episode.", "<b>ScriptWriter AI</b> (#1) waiting for approval.", "<b>Synth AI</b> (#6) hit free API limit."];
     const saveData = () => { localStorage.setItem("anurag_city_v2", JSON.stringify(companies)); updateHUD(); rebuildBuildings(); };
-    const logFeed = msg => {
-      feed.unshift(msg); feed = feed.slice(0, 15);
-      localStorage.setItem("anurag_city_feed", JSON.stringify(feed));
-      renderFeed();
-    };
-    const renderFeed = () => {
-      document.getElementById("feedList").innerHTML = feed.map(f => `<div class="feed-line">${f}</div>`).join("");
-    };
+    const logFeed = m => { feed.unshift(m); feed = feed.slice(0,15); localStorage.setItem("anurag_city_feed", JSON.stringify(feed)); renderFeed(); };
+    const renderFeed = () => { document.getElementById("feedList").innerHTML = feed.map(f => `<div class="feed-line">${f}</div>`).join(""); };
 
     function unlockCity() {
       if (document.getElementById("passInput").value === getPass()) {
@@ -288,119 +271,137 @@
         document.getElementById("feedBox").style.display = "block";
         document.getElementById("bottomBar").style.display = "flex";
         init3DCity(); updateHUD(); renderFeed();
-      } else {
-        document.getElementById("lockErr").textContent = "Galat password bhai! Dobara try karo.";
-      }
+      } else document.getElementById("lockErr").textContent = "Galat password bhai! Dobara try karo.";
     }
     document.getElementById("passInput").addEventListener("keypress", e => { if (e.key === "Enter") unlockCity(); });
 
     function updateHUD() {
-      let rev = 0, exp = 0;
-      companies.forEach(c => { rev += Number(c.revenue||0); exp += Number(c.expense||0); });
+      let rev = 0, exp = 0; companies.forEach(c => { rev += Number(c.revenue||0); exp += Number(c.expense||0); });
       const net = rev - exp;
       document.getElementById("cityStats").innerHTML = `Net: <span class="${net>=0?'profit':'loss'}">₹${net.toLocaleString('en-IN')}</span> • ${companies.length} Cos`;
     }
 
     function toggleDayNight() {
-      isDay = !isDay;
-      document.body.classList.toggle("day-mode", isDay);
+      isDay = !isDay; document.body.classList.toggle("day-mode", isDay);
       document.getElementById("themeBtn").textContent = isDay ? "🌙 Night" : "☀️ Day";
       if (scene) {
         const bgCol = isDay ? 0xc7e2ff : 0x070b14;
-        scene.background = new THREE.Color(bgCol);
-        scene.fog = new THREE.Fog(bgCol, 28, 75);
-        ambLight.intensity = isDay ? 1.1 : 0.6;
-        dirLight.intensity = isDay ? 1.4 : 1.0;
+        scene.background = new THREE.Color(bgCol); scene.fog = new THREE.Fog(bgCol, 30, 80);
+        ambLight.intensity = isDay ? 1.1 : 0.55; dirLight.intensity = isDay ? 1.4 : 0.95;
       }
+    }
+
+    function makeWinTex(hex) {
+      const cv = document.createElement("canvas"); cv.width = 128; cv.height = 256;
+      const ctx = cv.getContext("2d"); ctx.fillStyle = "#0b1220"; ctx.fillRect(0,0,128,256);
+      const lit = "#" + hex.toString(16).padStart(6,"0");
+      for (let y = 14; y < 245; y += 22) {
+        for (let x = 12; x < 118; x += 26) {
+          ctx.fillStyle = Math.random() > 0.25 ? lit : "#1e293b";
+          ctx.fillRect(x, y, 16, 12);
+        }
+      }
+      return new THREE.CanvasTexture(cv);
+    }
+
+    function makeLabel(txt, bg) {
+      const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = bg; ctx.roundRect(6, 10, 244, 44, 14); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(txt.slice(0,18), 128, 39);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+      sp.scale.set(4.8, 1.2, 1); return sp;
     }
 
     function init3DCity() {
       if (renderer) return;
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x070b14);
-      scene.fog = new THREE.Fog(0x070b14, 28, 75);
-      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
-      camera.position.set(0, 18, 28);
-      renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      document.body.appendChild(renderer.domElement);
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.1;
-      controls.minDistance = 8; controls.maxDistance = 58;
+      scene = new THREE.Scene(); scene.background = new THREE.Color(0x070b14); scene.fog = new THREE.Fog(0x070b14, 30, 80);
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 200); camera.position.set(0, 19, 30);
+      renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); document.body.appendChild(renderer.domElement);
+      controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+      controls.maxPolarAngle = Math.PI / 2.1; controls.minDistance = 9; controls.maxDistance = 62;
 
-      ambLight = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambLight);
-      dirLight = new THREE.DirectionalLight(0x38bdf8, 1.0); dirLight.position.set(15, 25, 10); scene.add(dirLight);
-      const warm = new THREE.PointLight(0xfbbf24, 1.5, 25); warm.position.set(0, 6, 0); scene.add(warm);
+      ambLight = new THREE.AmbientLight(0xffffff, 0.55); scene.add(ambLight);
+      dirLight = new THREE.DirectionalLight(0x38bdf8, 0.95); dirLight.position.set(15, 25, 10); scene.add(dirLight);
+      const warm = new THREE.PointLight(0xfbbf24, 1.6, 28); warm.position.set(0, 7, 0); scene.add(warm);
 
-      const ground = new THREE.Mesh(new THREE.CircleGeometry(38, 64), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 }));
-      ground.rotation.x = -Math.PI / 2; scene.add(ground);
-      scene.add(new THREE.GridHelper(64, 32, 0x1e293b, 0x1e293b));
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.95 }));
+      ground.rotation.x = -Math.PI/2; scene.add(ground);
+      [6.5, 14.2, 22.5].forEach(r => {
+        const road = new THREE.Mesh(new THREE.RingGeometry(r-0.9, r+0.9, 64), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+        road.rotation.x = -Math.PI/2; road.position.y = 0.02; scene.add(road);
+      });
 
-      // Center Anurag Statue
       const statue = new THREE.Group();
-      const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.25 });
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.7, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.9, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
       base.position.y = 0.6; statue.add(base);
       const torso = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.8), gold); torso.position.y = 2.8; statue.add(torso);
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 20), gold); head.position.y = 4.55; statue.add(head);
       const visor = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.2), new THREE.MeshStandardMaterial({ color: 0x020617 }));
       visor.position.set(0, 4.62, 0.52); statue.add(visor);
       const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.55), gold); l1.position.set(-0.38, 1.5, 0);
-      const l2 = l1.clone(); l2.position.x = 0.38; statue.add(l1, l2);
-      scene.add(statue);
+      const l2 = l1.clone(); l2.position.x = 0.38; statue.add(l1, l2); scene.add(statue);
 
       rebuildBuildings();
 
-      const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-      let dx = 0, dy = 0;
+      const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let dx = 0, dy = 0;
       renderer.domElement.addEventListener("pointerdown", e => { dx = e.clientX; dy = e.clientY; });
       renderer.domElement.addEventListener("pointerup", e => {
-        if (Math.hypot(e.clientX - dx, e.clientY - dy) > 8) return;
-        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
-        ptr.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        if (Math.hypot(e.clientX-dx, e.clientY-dy) > 8) return;
+        ptr.x = (e.clientX/window.innerWidth)*2 - 1; ptr.y = -(e.clientY/window.innerHeight)*2 + 1;
         ray.setFromCamera(ptr, camera);
         const hits = ray.intersectObjects(buildingMeshes);
         if (hits.length) openOffice(hits[0].object.userData.idx);
       });
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-      (function animate() {
-        requestAnimationFrame(animate); statue.rotation.y += 0.005;
-        controls.update(); renderer.render(scene, camera);
-      })();
+      window.addEventListener("resize", () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+      (function animate() { requestAnimationFrame(animate); statue.rotation.y += 0.005; controls.update(); renderer.render(scene, camera); })();
     }
 
     function rebuildBuildings() {
       if (!scene) return;
       buildingMeshes.forEach(m => scene.remove(m)); buildingMeshes = [];
+      cityDecor.forEach(d => scene.remove(d)); cityDecor = [];
       companies.forEach((c, idx) => {
-        const ring = idx < 8 ? 10 : (idx < 20 ? 18.5 : 26);
+        const ring = idx < 8 ? 10.2 : (idx < 20 ? 18.6 : 26.5);
         const count = idx < 8 ? 8 : (idx < 20 ? 12 : Math.max(1, companies.length - 20));
         const pos = idx < 8 ? idx : (idx < 20 ? idx - 8 : idx - 20);
         const a = (pos / count) * Math.PI * 2;
-        const h = idx === 0 ? 7.5 : (2.8 + ((idx * 17) % 5));
+        const x = Math.cos(a) * ring, z = Math.sin(a) * ring;
+        const h = idx === 0 ? 8.2 : (3.4 + ((idx * 17) % 5));
         const isAlert = (c.revenue < c.expense && c.revenue > 0) || c.employees.some(e => e.status === "error");
         const col = isAlert ? 0xef4444 : (c.color || 0x38bdf8);
-        const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(2.6, h, 2.6),
-          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: isAlert ? 0.55 : 0.18, roughness: 0.4 })
+
+        const tex = makeWinTex(col);
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(2.7, h, 2.7),
+          new THREE.MeshStandardMaterial({ map: tex, emissive: col, emissiveMap: tex, emissiveIntensity: isAlert ? 1.1 : 0.65, roughness: 0.35 })
         );
-        mesh.position.set(Math.cos(a) * ring, h / 2, Math.sin(a) * ring);
-        mesh.userData = { idx };
-        scene.add(mesh); buildingMeshes.push(mesh);
+        tower.position.set(x, h/2, z); tower.userData = { idx };
+        scene.add(tower); buildingMeshes.push(tower);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 2.2), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.8 }));
+        cap.position.set(x, h + 0.22, z); scene.add(cap); cityDecor.push(cap);
+
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        ant.position.set(x, h + 1.1, z); scene.add(ant); cityDecor.push(ant);
+
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: isAlert ? 0xff0000 : col }));
+        beacon.position.set(x, h + 1.85, z); scene.add(beacon); cityDecor.push(beacon);
+
+        const lbl = makeLabel(`#${c.id} ${c.name}`, isAlert ? "rgba(220,38,38,0.88)" : "rgba(15,23,42,0.82)");
+        lbl.position.set(x, h + 2.8, z); scene.add(lbl); cityDecor.push(lbl);
       });
     }
 
-    const resetCamera = () => { if (camera) { camera.position.set(0, 18, 28); controls.target.set(0, 0, 0); } };
+    const resetCamera = () => { if (camera) { camera.position.set(0,19,30); controls.target.set(0,0,0); } };
     const closeModal = () => { document.getElementById("modal").style.display = "none"; };
     const closeOffice = () => { document.getElementById("officeView").style.display = "none"; };
 
     function openOffice(idx) {
-      currentOfficeIdx = idx;
-      const c = companies[idx];
+      currentOfficeIdx = idx; const c = companies[idx];
       document.getElementById("offTitle").textContent = `#${c.id} ${c.name}`;
       document.getElementById("offSub").textContent = `${c.type} • Manager: ${c.manager}`;
       document.getElementById("offStatusTag").textContent = c.status;
@@ -408,209 +409,30 @@
       const pct = Math.min(100, Math.round((c.targetDone / Math.max(1, c.targetTotal)) * 100));
       document.getElementById("targetText").textContent = `Daily Target: ${c.targetDone}/${c.targetTotal} videos (${pct}%)`;
       document.getElementById("targetBar").style.width = pct + "%";
-
-      const desks = c.employees.map((e, eIdx) => `
-        <div class="desk" onclick="openAgentModal(${idx}, ${eIdx})">
-          <div class="desk-head">
-            <strong style="font-size:12.5px;">${e.name}</strong>
-            <span class="dot ${c.status==='Paused'?'paused':e.status}"></span>
-          </div>
-          <div style="font-size:10.5px;color:var(--muted);">${e.role}</div>
-          <div class="desk-props">${e.prop || "💻☕"}</div>
-          <div class="desk-screen">${e.task}</div>
-          <div class="mini-bar"><div style="width:${e.progress||50}%"></div></div>
-        </div>
-      `).join("");
-
-      document.getElementById("isoRoom").innerHTML = `
-        <div class="brain-hub" onclick="openBrainModal(${idx})">
-          <h3>🧠 Shared Brain & Director Hub</h3>
-          <small style="color:var(--muted);">Tap to view/edit scripts, cloud ideas & notes</small>
-        </div>
-        ${desks}
-        <div class="desk" onclick="openAddAgent(${idx})" style="display:flex;align-items:center;justify-content:center;border-style:dashed;">
-          <span>➕ Add AI Desk</span>
-        </div>
-      `;
+      const desks = c.employees.map((e, eIdx) => `<div class="desk" onclick="openAgentModal(${idx},${eIdx})"><div class="desk-head"><strong style="font-size:12.5px;">${e.name}</strong><span class="dot ${c.status==='Paused'?'paused':e.status}"></span></div><div style="font-size:10.5px;color:var(--muted);">${e.role}</div><div class="desk-props">${e.prop||"💻☕"}</div><div class="desk-screen">${e.task}</div><div class="mini-bar"><div style="width:${e.progress||50}%"></div></div></div>`).join("");
+      document.getElementById("isoRoom").innerHTML = `<div class="brain-hub" onclick="openBrainModal(${idx})"><h3>🧠 Shared Brain & Director Hub</h3><small style="color:var(--muted);">Tap to view/edit scripts, cloud ideas & notes</small></div>${desks}<div class="desk" onclick="openAddAgent(${idx})" style="display:flex;align-items:center;justify-content:center;border-style:dashed;"><span>➕ Add AI Desk</span></div>`;
       document.getElementById("officeView").style.display = "flex";
     }
-
-    function togglePauseCompany() {
-      const c = companies[currentOfficeIdx];
-      c.status = c.status === "Paused" ? "Running" : "Paused";
-      logFeed(`<b>#${c.id} ${c.name}</b> is now ${c.status}.`);
-      saveData(); openOffice(currentOfficeIdx);
-    }
-
-    function openBrainModal(idx) {
-      const c = companies[idx];
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>🧠 Shared Brain — #${c.id}</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <textarea id="brainTxt" rows="6">${c.brain || ""}</textarea>
-        <button class="btn" style="margin-top:10px;" onclick="saveBrain(${idx})">Save Brain Notes</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-    function saveBrain(idx) {
-      companies[idx].brain = document.getElementById("brainTxt").value;
-      logFeed(`Updated Shared Brain for <b>${companies[idx].name}</b>.`);
-      saveData(); closeModal();
-    }
-
-    function openAgentModal(cIdx, eIdx) {
-      const c = companies[cIdx], e = c.employees[eIdx];
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>${e.name} <span class="tag">${e.role}</span></h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <div class="emp-item"><strong>Current Task:</strong> ${e.task}<small>Progress: ${e.progress}% • Status: ${e.status}</small></div>
-        <div style="display:flex;gap:6px;margin:10px 0;">
-          <button class="btn-sm btn-ok" style="flex:1;" onclick="agentAction(${cIdx},${eIdx},'Approved','online',100)">✅ Approve</button>
-          <button class="btn-sm btn-err" style="flex:1;" onclick="agentAction(${cIdx},${eIdx},'Needs fix','waiting',40)">❌ Reject</button>
-        </div>
-        <input type="text" id="agentMsg" placeholder="Send command / message to agent..." />
-        <button class="btn" style="margin-top:8px;" onclick="sendAgentMsg(${cIdx},${eIdx})">Send Task</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-    function agentAction(cIdx, eIdx, label, status, prog) {
-      const e = companies[cIdx].employees[eIdx];
-      e.status = status; e.progress = prog; e.task = `${label} by CEO`;
-      logFeed(`CEO <b>${label}</b> task for ${e.name} (#${companies[cIdx].id}).`);
-      saveData(); closeModal(); openOffice(cIdx);
-    }
-    function sendAgentMsg(cIdx, eIdx) {
-      const m = document.getElementById("agentMsg").value.trim(); if (!m) return;
-      const e = companies[cIdx].employees[eIdx];
-      e.task = m; e.status = "online"; e.progress = 25;
-      logFeed(`CEO tasked <b>${e.name}</b>: "${m}"`);
-      saveData(); closeModal(); openOffice(cIdx);
-    }
-
-    function openAddAgent(cIdx) {
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>➕ Add AI Agent Desk</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <input id="naName" placeholder="Agent Name (e.g. Subtitles AI)" />
-        <input id="naRole" placeholder="Role (e.g. Editor)" />
-         <input id="naTask" placeholder="First task..." />
-        <button class="btn" style="margin-top:10px;" onclick="saveNewAgent(${cIdx})">Add Desk</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-    function saveNewAgent(cIdx) {
-      const name = document.getElementById("naName").value.trim(); if (!name) return;
-      companies[cIdx].employees.push({
-        name, role: document.getElementById("naRole").value.trim() || "AI Agent",
-        task: document.getElementById("naTask").value.trim() || "Ready",
-        status: "online", prop: "🤖💻", progress: 20
-      });
-      saveData(); closeModal(); openOffice(cIdx);
-    }
-
-    function openCompanyFinance(idx) {
-      const c = companies[idx], net = c.revenue - c.expense;
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>💰 P&L — #${c.id} ${c.name}</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <div class="stat-grid">
-          <div class="stat-card"><small>Revenue</small><strong class="profit">₹${c.revenue}</strong></div>
-          <div class="stat-card"><small>Expense</small><strong class="loss">₹${c.expense}</strong></div>
-          <div class="stat-card"><small>Net</small><strong class="${net>=0?'profit':'loss'}">₹${net}</strong></div>
-        </div>
-        <div class="form-row">
-          <input type="number" id="fRev" value="${c.revenue}" placeholder="Revenue ₹" />
-          <input type="number" id="fExp" value="${c.expense}" placeholder="Expense ₹" />
-        </div>
-        <div class="form-row">
-          <input type="number" id="fDone" value="${c.targetDone}" placeholder="Videos Done" />
-          <input type="number" id="fTot" value="${c.targetTotal}" placeholder="Daily Target" />
-        </div>
-        <button class="btn" style="margin-top:10px;" onclick="saveFinance(${idx})">Save Updates</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-    function saveFinance(idx) {
-      const c = companies[idx];
-      c.revenue = Number(document.getElementById("fRev").value||0);
-      c.expense = Number(document.getElementById("fExp").value||0);
-      c.targetDone = Number(document.getElementById("fDone").value||0);
-      c.targetTotal = Number(document.getElementById("fTot").value||1);
-      saveData(); closeModal(); openOffice(idx);
-    }
-
-    function openCEO() {
-      let rev = 0, exp = 0, emps = 0;
-      companies.forEach(c => { rev += c.revenue; exp += c.expense; emps += c.employees.length; });
-      const net = rev - exp;
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>👑 CEO Tower</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <div class="stat-grid">
-          <div class="stat-card"><small>Companies</small><strong>${companies.length}</strong></div>
-          <div class="stat-card"><small>AI Agents</small><strong>${emps}</strong></div>
-          <div class="stat-card"><small>Net P&L</small><strong class="${net>=0?'profit':'loss'}">₹${net}</strong></div>
-        </div>
-        <button class="btn" onclick="openCompanyList()">🏢 Open All Companies</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-
-    function openCompanyList(filter = "") {
-      const q = filter.toLowerCase();
-      const rows = companies.map((c, i) => ({ c, i }))
-        .filter(({ c }) => c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q))
-        .map(({ c, i }) => `<div class="emp-item" style="cursor:pointer;" onclick="closeModal();openOffice(${i})">
-          <strong>#${c.id} ${c.name}</strong><span class="tag">${c.status}</span>
-          <small>${c.type} • P&L: ₹${c.revenue - c.expense}</small></div>`).join("");
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>🏢 All Companies (${companies.length})</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <input placeholder="Filter company..." value="${filter}" oninput="openCompanyList(this.value)" />
-        <div style="margin-top:8px;">${rows || "<p>Koi match nahi mila.</p>"}</div>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
+    function togglePauseCompany() { const c = companies[currentOfficeIdx]; c.status = c.status === "Paused" ? "Running" : "Paused"; logFeed(`<b>#${c.id} ${c.name}</b> is now ${c.status}.`); saveData(); openOffice(currentOfficeIdx); }
+    function openBrainModal(idx) { const c = companies[idx]; document.getElementById("sheetContent").innerHTML = `<div class="sheet-head"><h2>🧠 Shared Brain — #${c.id}</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><textarea id="brainTxt" rows="6">${c.brain||""}</textarea><button class="btn" style="margin-top:10px;" onclick="saveBrain(${idx})">Save Brain Notes</button>`; document.getElementById("modal").style.display = "flex"; }
+    function saveBrain(idx) { companies[idx].brain = document.getElementById("brainTxt").value; logFeed(`Updated Shared Brain for <b>${companies[idx].name}</b>.`); saveData(); closeModal(); }
+    function openAgentModal(cIdx, eIdx) { const c = companies[cIdx], e = c.employees[eIdx]; document.getElementById("sheetContent").innerHTML = `<div class="sheet-head"><h2>${e.name} <span class="tag">${e.role}</span></h2><button class="btn-sm" onclick="closeModal()">✕</button></div><div class="emp-item"><strong>Current Task:</strong> ${e.task}<small>Progress: ${e.progress}% • Status: ${e.status}</small></div><div style="display:flex;gap:6px;margin:10px 0;"><button class="btn-sm btn-ok" style="flex:1;" onclick="agentAction(${cIdx},${eIdx},'Approved','online',100)">✅ Approve</button><button class="btn-sm btn-err" style="flex:1;" onclick="agentAction(${cIdx},${eIdx},'Needs fix','waiting',40)">❌ Reject</button></div><input id="agentMsg" placeholder="Send command / message to agent..." /><button class="btn" style="margin-top:8px;" onclick="sendAgentMsg(${cIdx},${eIdx})">Send Task</button>`; document.getElementById("modal").style.display = "flex"; }
+    function agentAction(cIdx, eIdx, label, status, prog) { const e = companies[cIdx].employees[eIdx]; e.status = status; e.progress = prog; e.task = `${label} by CEO`; logFeed(`CEO <b>${label}</b> task for ${e.name} (#${companies[cIdx].id}).`); saveData(); closeModal(); openOffice(cIdx); }
+    function sendAgentMsg(cIdx, eIdx) { const m = document.getElementById("agentMsg").value.trim(); if (!m) return; const e = companies[cIdx].employees[eIdx]; e.task = m; e.status = "online"; e.progress = 25; logFeed(`CEO tasked <b>${e.name}</b>: "${m}"`); saveData(); closeModal(); openOffice(cIdx); }
+    function openAddAgent(cIdx) { document.getElementById("sheetContent").innerHTML = `<div class="sheet-head"><h2>➕ Add AI Agent Desk</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><input id="naName" placeholder="Agent Name" /><input id="naRole" placeholder="Role" /><input id="naTask" placeholder="First task..." /><button class="btn" style="margin-top:10px;" onclick="saveNewAgent(${cIdx})">Add Desk</button>`; document.getElementById("modal").style.display = "flex"; }
+    function saveNewAgent(cIdx) { const name = document.getElementById("naName").value.trim(); if (!name) return; companies[cIdx].employees.push({ name, role:document.getElementById("naRole").value.trim()||"AI Agent", task:document.getElementById("naTask").value.trim()||"Ready", status:"online", prop:"🤖💻", progress:20 }); saveData(); closeModal(); openOffice(cIdx); }
+    function openCompanyFinance(idx) { const c = companies[idx], net = c.revenue - c.expense; document.getElementById("sheetContent").innerHTML = `<div class="sheet-head"><h2>💰 P&L — #${c.id} ${c.name}</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><div class="stat-grid"><div class="stat-card"><small>Revenue</small><strong class="profit">₹${c.revenue}</strong></div><div class="stat-card"><small>Expense</small><strong class="loss">₹${c.expense}</strong></div><div class="stat-card"><small>Net</small><strong class="${net>=0?'profit':'loss'}">₹${net}</strong></div></div><div class="form-row"><input type="number" id="fRev" value="${c.revenue}" /><input type="number" id="fExp" value="${c.expense}" /></div><div class="form-row"><input type="number" id="fDone" value="${c.targetDone}" /><input type="number" id="fTot" value="${c.targetTotal}" /></div><button class="btn" style="margin-top:10px;" onclick="saveFinance(${idx})">Save Updates</button>`; document.getElementById("modal").style.display = "flex"; }
+    function saveFinance(idx) { const c = companies[idx]; c.revenue = Number(document.getElementById("fRev").value||0); c.expense = Number(document.getElementById("fExp").value||0); c.targetDone = Number(document.getElementById("fDone").value||0); c.targetTotal = Number(document.getElementById("fTot").value||1); saveData(); closeModal(); openOffice(idx); }
+    function openCEO() { let rev=0, exp=0, emps=0; companies.forEach(c=>{rev+=c.revenue;exp+=c.expense;emps+=c.employees.length;}); const net=rev-exp; document.getElementById("sheetContent").innerHTML = `<div class="sheet-head"><h2>👑 CEO Tower</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><div class="stat-grid"><div class="stat-card"><small>Companies</small><strong>${companies.length}</strong></div><div class="stat-card"><small>AI Agents</small><strong>${emps}</strong></div><div class="stat-card"><small>Net P&L</small><strong class="${net>=0?'profit':'loss'}">₹${net}</strong></div></div><button class="btn" onclick="openCompanyList()">🏢 Open All Companies</button>`; document.getElementById("modal").style.display = "flex"; }
+    function openCompanyList(filter="") { const q=filter.toLowerCase(); const rows=companies.map((c,i)=>({c,i})).filter(({c})=>c.name.toLowerCase().includes(q)||c.type.toLowerCase().includes(q)).map(({c,i})=>`<div class="emp-item" style="cursor:pointer;" onclick="closeModal();openOffice(${i})"><strong>#${c.id} ${c.name}</strong><span class="tag">${c.status}</span><small>${c.type} • P&L: ₹${c.revenue-c.expense}</small></div>`).join(""); document.getElementById("sheetContent").innerHTML=`<div class="sheet-head"><h2>🏢 All Companies (${companies.length})</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><input placeholder="Filter company..." value="${filter}" oninput="openCompanyList(this.value)" /><div style="margin-top:8px;">${rows||"<p>Koi match nahi mila.</p>"}</div>`; document.getElementById("modal").style.display="flex"; }
     const openSearch = () => openCompanyList("");
-
-    function openAddCompany() {
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>➕ Add New Company</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <input id="ncName" placeholder="Company Name" />
-        <input id="ncType" placeholder="Concept / Niche" />
-        <input id="ncMgr" placeholder="Manager AI Name" />
-        <button class="btn" style="margin-top:10px;" onclick="saveNewCompany()">Create Company</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-    function saveNewCompany() {
-      const name = document.getElementById("ncName").value.trim(); if (!name) return;
-      companies.push({
-        id: companies.length + 1, name,
-        type: document.getElementById("ncType").value.trim() || "AI Automation",
-        manager: document.getElementById("ncMgr").value.trim() || "AutoBot AI",
-        color: Math.floor(Math.random() * 0xffffff), revenue: 0, expense: 0, status: "Setup",
-        targetDone: 0, targetTotal: 1, brain: "New company notes.",
-        employees: [{ name: "Starter AI", role: "Agent", task: "Ready for orders", status: "online", prop: "🤖💻", progress: 10 }]
-      });
-      logFeed(`New company <b>${name}</b> added to Anurag AI City!`);
-      saveData(); closeModal();
-    }
-
-    function openPassModal() {
-      document.getElementById("sheetContent").innerHTML = `
-        <div class="sheet-head"><h2>🔑 Change Password</h2><button class="btn-sm" onclick="closeModal()">✕</button></div>
-        <input type="password" id="np1" placeholder="New Password" />
-        <input type="password" id="np2" placeholder="Confirm Password" />
-        <button class="btn" style="margin-top:10px;" onclick="savePass()">Save Password</button>
-      `;
-      document.getElementById("modal").style.display = "flex";
-    }
-    function savePass() {
-      const p1 = document.getElementById("np1").value.trim(), p2 = document.getElementById("np2").value.trim();
-      if (p1.length >= 4 && p1 === p2) { localStorage.setItem("anurag_city_pass", p1); closeModal(); alert("Password updated! ✅"); }
-      else alert("Password 4+ letters aur dono match hone chahiye.");
-    }
-
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify({ companies, feed }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = "anurag-ai-city-backup.json"; a.click();
-    }
+    function openAddCompany() { document.getElementById("sheetContent").innerHTML=`<div class="sheet-head"><h2>➕ Add New Company</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><input id="ncName" placeholder="Company Name" /><input id="ncType" placeholder="Concept / Niche" /><input id="ncMgr" placeholder="Manager AI Name" /><button class="btn" style="margin-top:10px;" onclick="saveNewCompany()">Create Company</button>`; document.getElementById("modal").style.display="flex"; }
+    function saveNewCompany() { const name=document.getElementById("ncName").value.trim(); if(!name) return; companies.push({id:companies.length+1,name,type:document.getElementById("ncType").value.trim()||"AI Automation",manager:document.getElementById("ncMgr").value.trim()||"AutoBot AI",color:Math.floor(Math.random()*0xffffff),revenue:0,expense:0,status:"Setup",targetDone:0,targetTotal:1,brain:"New company notes.",employees:[{name:"Starter AI",role:"Agent",task:"Ready for orders",status:"online",prop:"🤖💻",progress:10}]}); logFeed(`New company <b>${name}</b> added!`); saveData(); closeModal(); }
+    function openPassModal() { document.getElementById("sheetContent").innerHTML=`<div class="sheet-head"><h2>🔑 Change Password</h2><button class="btn-sm" onclick="closeModal()">✕</button></div><input type="password" id="np1" placeholder="New Password" /><input type="password" id="np2" placeholder="Confirm Password" /><button class="btn" style="margin-top:10px;" onclick="savePass()">Save Password</button>`; document.getElementById("modal").style.display="flex"; }
+    function savePass() { const p1=document.getElementById("np1").value.trim(), p2=document.getElementById("np2").value.trim(); if(p1.length>=4 && p1===p2){localStorage.setItem("anurag_city_pass",p1);closeModal();alert("Password updated! ✅");} else alert("Password 4+ letters aur dono match hone chahiye."); }
+    function exportBackup() { const blob=new Blob([JSON.stringify({companies,feed},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="anurag-ai-city-backup.json"; a.click(); }
   </script>
 </body>
 </html>
+        
+
